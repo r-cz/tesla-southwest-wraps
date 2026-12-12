@@ -1,41 +1,75 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, test } from "bun:test";
 import sharp from "sharp";
+import { COLORS } from "../src/livery.ts";
 import { MODELS } from "../src/models/index.ts";
-import { MAX_BYTES, panelMask, renderWrap, templatePath, WRAP_FILENAME } from "../src/render.ts";
+import { modelYPerformance2025 } from "../src/models/modely-2025-performance.ts";
+import { MAX_BYTES, panelMask, renderWrap, STYLES, templatePath } from "../src/render.ts";
 
 // Paint Shop requirements: https://github.com/teslamotors/custom-wraps#image-requirements
-test("wrap filename is Paint Shop compatible", () => {
-  expect(WRAP_FILENAME).toMatch(/^[A-Za-z0-9_\- ]{1,26}\.png$/);
+test("wrap filenames are distinct and Paint Shop compatible", () => {
+  expect(new Set(STYLES.map((s) => s.filename)).size).toBe(STYLES.length);
+  for (const { filename } of STYLES) expect(filename).toMatch(/^[A-Za-z0-9_\- ]{1,26}\.png$/);
 });
 
 describe.each(MODELS)("$name", (model) => {
-  test("renders a PNG Paint Shop will accept", async () => {
-    const png = await renderWrap(model);
-    const meta = await sharp(png).metadata();
-    expect(meta.format).toBe("png");
-    expect(meta.width).toBe(model.width);
-    expect(meta.height).toBe(model.height);
-    expect(meta.width).toBeGreaterThanOrEqual(512);
-    expect(meta.width).toBeLessThanOrEqual(1024);
-    expect(png.length).toBeLessThanOrEqual(MAX_BYTES);
-  });
+  describe.each([...STYLES])("$filename", (style) => {
+    let png: Buffer;
+    beforeAll(async () => {
+      png = await renderWrap(model, style);
+    });
 
-  test("paints every panel of the template and nothing far outside it", async () => {
-    const [wrapAlpha, templateAlpha] = await Promise.all([
-      sharp(await renderWrap(model))
-        .extractChannel("alpha")
-        .raw()
-        .toBuffer(),
-      sharp(templatePath(model)).extractChannel("alpha").raw().toBuffer(),
-    ]);
-    const outside = await panelMask(model, 5);
-    let unpainted = 0;
-    let stray = 0;
-    for (let i = 0; i < templateAlpha.length; i++) {
-      if (templateAlpha[i]! > 0 && wrapAlpha[i] !== 255) unpainted++;
-      if (outside[i] === 0 && wrapAlpha[i] !== 0) stray++;
+    test("meets the PNG size and resolution limits", async () => {
+      const meta = await sharp(png).metadata();
+      expect(meta.format).toBe("png");
+      expect(meta.width).toBe(model.width);
+      expect(meta.height).toBe(model.height);
+      expect(meta.width).toBeGreaterThanOrEqual(512);
+      expect(meta.width).toBeLessThanOrEqual(1024);
+      expect(png.length).toBeLessThanOrEqual(MAX_BYTES);
+    });
+
+    test("paints every panel of the template and nothing far outside it", async () => {
+      const [wrapAlpha, templateAlpha, outside] = await Promise.all([
+        sharp(png).extractChannel("alpha").raw().toBuffer(),
+        sharp(templatePath(model)).extractChannel("alpha").raw().toBuffer(),
+        panelMask(model, 5),
+      ]);
+      let unpainted = 0;
+      let stray = 0;
+      for (let i = 0; i < templateAlpha.length; i++) {
+        if (templateAlpha[i]! > 0 && wrapAlpha[i] !== 255) unpainted++;
+        if (outside[i] === 0 && wrapAlpha[i] !== 0) stray++;
+      }
+      expect(unpainted).toBe(0);
+      expect(stray).toBe(0);
+    });
+
+    if (model === modelYPerformance2025) {
+      test("keeps the accents on the sides and lettering on the front doors", async () => {
+        const pixels = await sharp(png).raw().toBuffer();
+        const rgb = (hex: string) => parseInt(hex.slice(1), 16);
+        const blue = rgb(COLORS.deepBlue);
+        const pearl = rgb(COLORS.pearl);
+        const accents = [new Set<number>(), new Set<number>()];
+        let misplaced = 0;
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (!pixels[i + 3]) continue;
+          const color = pixels.readUIntBE(i, 3);
+          if (color === blue) continue;
+          const x = (i / 4) % model.width;
+          const y = Math.floor(i / 4 / model.width);
+          // The hood, mirrors, bumpers and liftgate sit outside these two strips.
+          if (y < 390 || y > 935 || (x > 240 && x < 780)) misplaced++;
+          if (color === pearl && y > 550) misplaced++;
+          accents[x < model.width / 2 ? 0 : 1]!.add(color);
+        }
+        expect(misplaced).toBe(0);
+        for (const colors of accents) {
+          expect(colors.has(rgb(COLORS.warmRed))).toBe(true);
+          expect(colors.has(rgb(COLORS.sunriseYellow))).toBe(true);
+          expect(colors.has(pearl)).toBe(style.showWordmark);
+        }
+      });
     }
-    expect(unpainted).toBe(0);
-    expect(stray).toBe(0);
   });
 });

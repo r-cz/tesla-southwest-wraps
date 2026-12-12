@@ -1,12 +1,13 @@
 import { join } from "node:path";
 import sharp from "sharp";
-import { heartDefs } from "./livery.ts";
-import type { WrapModel } from "./models/types.ts";
+import type { WrapModel, WrapStyle } from "./models/types.ts";
 
 export const ROOT = join(import.meta.dir, "..");
 
-/** Output name: Paint Shop allows letters, digits, `_`, `-` and spaces, up to 30 characters. */
-export const WRAP_FILENAME = "Southwest_Heart.png";
+export const STYLES = [
+  { filename: "Southwest_Heart.png", showWordmark: true, sweepWidthScale: 1.2 },
+  { filename: "Southwest_Stripes.png", showWordmark: false, sweepWidthScale: 1 },
+] as const satisfies readonly WrapStyle[];
 
 /** Paint Shop rejects wraps over 1 MB. */
 export const MAX_BYTES = 1024 * 1024;
@@ -40,23 +41,25 @@ export function templatePath(model: WrapModel): string {
   return join(ROOT, "templates", model.id, "template.png");
 }
 
-export function toSvg(model: WrapModel): string {
+export function toSvg(model: WrapModel, style: WrapStyle = STYLES[0]): string {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${model.width}" height="${model.height}" viewBox="0 0 ${model.width} ${model.height}">` +
-    `<defs>${heartDefs()}</defs>` +
-    model.design() +
+    model.design(style) +
     `</svg>`
   );
 }
 
 /** Renders the design and cuts it to the template's panel shapes. */
-export async function renderWrap(model: WrapModel): Promise<Buffer> {
+export async function renderWrap(model: WrapModel, style: WrapStyle = STYLES[0]): Promise<Buffer> {
   const { width, height } = model;
-  const art = await sharp(Buffer.from(toSvg(model)))
+  // Rasterize before resizing so sharp doesn't render the SVG directly at
+  // 1x and skip supersampling the fine divider and tapered ends.
+  const { data, info } = await sharp(Buffer.from(toSvg(model, style)), { density: 72 * 3 })
     .removeAlpha()
     .raw()
-    .toBuffer();
-  return sharp(art, { raw: { width, height, channels: 3 } })
+    .toBuffer({ resolveWithObject: true });
+  return sharp(data, { raw: info })
+    .resize(width, height, { kernel: "lanczos2" })
     .joinChannel(await panelMask(model, BLEED), { raw: { width, height, channels: 1 } })
     .png({ compressionLevel: 9, adaptiveFiltering: true })
     .toBuffer();

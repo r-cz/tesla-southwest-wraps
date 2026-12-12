@@ -1,3 +1,9 @@
+export interface WrapStyle {
+  filename: string;
+  showWordmark: boolean;
+  sweepWidthScale: number;
+}
+
 export interface WrapModel {
   /** Folder name in Tesla's custom-wraps repo, e.g. `modely-2025-performance`. */
   id: string;
@@ -7,5 +13,5 @@ export interface WrapModel {
   width: number;
   height: number;
   /** SVG markup for the design, in template pixel coordinates. */
-  design: () => string;
+  design: (style: WrapStyle) => string;
 }

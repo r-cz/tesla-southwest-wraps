@@ -1,6 +1,6 @@
-// Southwest Airlines wordmark and heart, from the 2014 "Heart" brand identity.
+// Southwest Airlines wordmark, from the 2014 "Heart" brand identity.
 // Source: https://commons.wikimedia.org/wiki/File:Southwest_Airlines_logo_2014.svg
-// (public domain as a text logo; the marks are trademarks of Southwest Airlines Co.).
+// (public domain as a text logo; the wordmark is a trademark of Southwest Airlines Co.).
 // Coordinates are in the source SVG's 223x34 viewBox. The ® mark has been removed.
 
 /** "Southwest" letterforms, one subpath per letter/counter. */
@@ -20,43 +20,3 @@ export const WORDMARK_PATH = [
 
 /** Bounding box of {@link WORDMARK_PATH}. */
 export const WORDMARK_BOX = { x: 0.4, y: 2, width: 189.6, height: 31.1 } as const;
-
-/** Silver heart outline that the three colored bands sit inside. */
-export const HEART_OUTLINE_PATH =
-  "M207,10.8c-2,0-3.7,0.7-5,1.4c-1.3-0.7-2.9-1.4-5-1.4c-4.1,0-6.7,2.6-6.7,7.2c0,5.5,5.3,10.9,11.7,15.3 c6.4-4.3,11.7-9.7,11.7-15.3C213.7,13.4,211,10.8,207,10.8z";
-
-/** Colored bands of the heart, bottom-left to top-right. */
-export const HEART_BANDS = [
-  {
-    id: "heart-blue",
-    path: "M190.9,18.1c0,5.6,6,10.9,11,14.4c1.5-1,3-2.2,4.4-3.4c-6.7-5.6-13.1-10.7-15.3-12.5 C191,17,190.9,17.5,190.9,18.1z",
-    gradient: { x1: 190.944, y1: 24.4805, x2: 206.401, y2: 24.4805 },
-    stops: [
-      [0, "#3656CC"],
-      [0.35, "#304CB2"],
-      [0.72, "#283B80"],
-    ],
-  },
-  {
-    id: "heart-red",
-    path: "M212.6,20.7c-4.9-4-7.8-6.1-11-8c-0.9-0.5-2.6-1.3-4.5-1.3c-1.8,0-3.4,0.6-4.5,1.7c-0.7,0.7-1.2,1.6-1.4,2.7 c2.5,1.8,9.4,6.7,16.3,12.2C209.8,25.8,211.7,23.3,212.6,20.7z",
-    gradient: { x1: 193.1394, y1: 12.2701, x2: 210.601, y2: 24.4969 },
-    stops: [
-      [0.3, "#E61C23"],
-      [0.8, "#C3161C"],
-    ],
-  },
-  {
-    id: "heart-yellow",
-    path: "M211.3,13.1c-1.1-1.1-2.6-1.7-4.4-1.7c-1.9,0-3.3,0.6-4.4,1.2c1.9,1.1,6,3.4,10.3,6.6 c0.1-0.4,0.1-0.9,0.1-1.3C213,15.9,212.4,14.2,211.3,13.1z",
-    gradient: { x1: 203.9645, y1: 10.6895, x2: 213.9482, y2: 17.6802 },
-    stops: [
-      [0, "#FDBC11"],
-      [0.25, "#FCB415"],
-      [0.8, "#F89E1C"],
-    ],
-  },
-] as const;
-
-/** Bounding box of {@link HEART_OUTLINE_PATH}. */
-export const HEART_BOX = { x: 190.3, y: 10.8, width: 23.4, height: 22.5 } as const;

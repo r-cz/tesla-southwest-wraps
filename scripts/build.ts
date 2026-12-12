@@ -2,7 +2,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { MODELS } from "../src/models/index.ts";
-import { MAX_BYTES, renderWrap, ROOT, WRAP_FILENAME } from "../src/render.ts";
+import { MAX_BYTES, renderWrap, ROOT, STYLES } from "../src/render.ts";
 
 const ids = process.argv.slice(2);
 const models = ids.length ? MODELS.filter((m) => ids.includes(m.id)) : MODELS;
@@ -14,12 +14,14 @@ if (unknown.length) {
 }
 
 for (const model of models) {
-  const png = await renderWrap(model);
-  if (png.length > MAX_BYTES) {
-    throw new Error(`${model.id}: ${png.length} bytes exceeds Paint Shop's 1 MB limit`);
-  }
   const dir = join(ROOT, "wraps", model.id);
   await mkdir(dir, { recursive: true });
-  await Bun.write(join(dir, WRAP_FILENAME), png);
-  console.log(`${model.name}: wraps/${model.id}/${WRAP_FILENAME} (${(png.length / 1024).toFixed(0)} KB)`);
+  for (const style of STYLES) {
+    const png = await renderWrap(model, style);
+    if (png.length > MAX_BYTES) {
+      throw new Error(`${model.id}/${style.filename}: ${png.length} bytes exceeds Paint Shop's 1 MB limit`);
+    }
+    await Bun.write(join(dir, style.filename), png);
+    console.log(`${model.name}: wraps/${model.id}/${style.filename} (${(png.length / 1024).toFixed(0)} KB)`);
+  }
 }

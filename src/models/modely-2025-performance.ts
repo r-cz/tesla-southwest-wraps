@@ -1,75 +1,53 @@
-import { COLORS, heart, ribbon, tailStripes, wordmark, type Curve, type Point } from "../livery.ts";
+import { COLORS, sweep, wordmark, type Curve, type Point } from "../livery.ts";
 import type { WrapModel } from "./types.ts";
 
-// Template layout (1024x1024, front of the car at the top):
-// - Front bumper across the top, hood below it in the center.
-// - Each side is unfolded outward from the roof: the left column is the
-//   driver side, the right column the passenger side. Within a column the
-//   car's front is up, the rocker panel faces the outer edge and the
-//   beltline faces the center.
-// - Roof rails run down the middle beside the (unpainted) glass roof, ending
-//   at the D-pillars, with the liftgate and rear bumper at the bottom. On the
-//   car the liftgate panel is the strip between the rear window and the
-//   light bar, and its ends wrap around the corners above the tail lights.
+// In Tesla's template the car points up. Moving down a column takes us
+// toward the tail, moving inward takes us up the side of the car.
+function side(passenger: boolean, sweepWidthScale: number): string {
+  // Each panel was unwrapped separately. Mirroring the entire drawing
+  // around a single axis would move the bands at the door seams.
+  const front = (x: number, y: number): Point => (passenger ? [1019.9 - x - 0.009 * (y - 398), y + 2] : [x, y]);
+  const rear = (x: number, y: number): Point => (passenger ? [1017.5 - x + 0.0012 * (y - 570), y + 3.25] : [x, y]);
+  const quarter = (x: number, y: number): Point => (passenger ? [1019.1 - x + 0.021 * (y - 791), y + 4] : [x, y]);
 
-/** The template's left and right halves mirror around x = MIRROR_X / 2. */
-const MIRROR_X = 1019;
-
-/**
- * Leading edge of the tail stripes on the driver side, like the stripes on
- * the 737 that start low on the fuselage and curve up into the tail. They
- * taper out of a point low on the doors, under the end of the title, run
- * back along the bottom of the rear door, then curve up over the rear wheel
- * to the window line.
- */
-const SWOOP: Curve = [
-  [96, 545],
-  [92, 720],
-  [150, 790],
-  [300, 830],
-];
-
-// Fill toward the rocker and the rear of the car.
-const behind = (start: Point, end: Point): Point[] => [
-  [end[0], 1100],
-  [-100, 1100],
-  [-100, start[1]],
-];
-
-/**
- * Bottom edge of the liftgate panel, against the light bar, running from the
- * passenger side to the driver side so the stripes stack upward. It sags
- * toward the middle in the template but is straight on the car.
- */
-const LIFTGATE_BOTTOM: Curve = [
-  [690, 918],
-  [570, 935],
-  [450, 935],
-  [330, 919],
-];
-
-// Fill up toward the rear window.
-const above = (start: Point, end: Point): Point[] => [
-  [end[0], 800],
-  [start[0], 800],
-];
-
-function driverSide(): string {
-  return (
-    `<g clip-path="url(#side)">` +
-    ribbon(SWOOP, tailStripes(40, 6), { fullAt: 0.55, around: behind }) +
-    `</g>` +
-    // Mirror caps in tail red.
-    `<path fill="${COLORS.warmRed}" d="M266 386 L288 362 L338 362 L347 402 L316 412 L286 408 Z"/>`
-  );
-}
-
-function liftgate(): string {
-  // The side stripes wrap around the back above the light bar, red lowest
-  // and yellow above it, in the order they reach the rear corners.
-  return (
-    `<g clip-path="url(#liftgate)">` + ribbon(LIFTGATE_BOTTOM, tailStripes(15, 3).reverse(), { around: above }) + `</g>`
-  );
+  return sweep((fraction) => {
+    // Widen evenly around the centerline, keeping both tapered tips fixed.
+    const t = 0.5 + (fraction - 0.5) * sweepWidthScale;
+    const between = (upper: number, lower: number) => upper + t * (lower - upper);
+    const bend = rear(between(151.4, 134.85), 676);
+    const shoulder = quarter(between(204.9, 204.7), between(875, 888));
+    const curves: Curve[] = [
+      // Start under the wordmark, almost parallel to the sill.
+      [
+        front(120.7, 397.8),
+        front(between(115.4, 112.1), 453.6),
+        front(between(113, 106), 509.4),
+        front(between(121.4, 110.7), between(565.5, 565)),
+      ],
+      // The rising S on the rear door passes below the handle and above the arch.
+      [
+        rear(between(120.1, 109.6), between(567.5, 567)),
+        rear(between(124.9, 112.3), 603.5),
+        rear(between(136.4, 120.8), 639.8),
+        bend,
+      ],
+      [
+        bend,
+        rear(between(166.8, 149), between(712.5, 710.8)),
+        rear(between(178.2, 162.6), between(749, 745.7)),
+        rear(between(186, 172.6), between(785.5, 780.5)),
+      ],
+      // Ease over the shoulder crease, then meet just above the taillight.
+      [
+        quarter(between(187, 173.1), between(791.5, 787)),
+        quarter(between(192.6, 183.6), between(819.3, 820.7)),
+        quarter(between(198.5, 193.4), between(847.2, 854.3)),
+        shoulder,
+      ],
+      [shoulder, quarter(210, between(891.9, 900.6)), quarter(217.6, between(908.8, 913.1)), quarter(223.6, 925.7)],
+    ];
+    return curves;
+  });
 }
 
 export const modelYPerformance2025: WrapModel = {
@@ -77,23 +55,13 @@ export const modelYPerformance2025: WrapModel = {
   name: "Model Y Performance (2025+)",
   width: 1024,
   height: 1024,
-  design: () =>
-    `<defs>` +
-    `<clipPath id="side"><rect x="0" y="330" width="296" height="694"/></clipPath>` +
-    `<clipPath id="liftgate"><rect x="353" y="860" width="314" height="75"/></clipPath>` +
-    `</defs>` +
-    `<rect width="1024" height="1024" fill="${COLORS.boldBlue}"/>` +
-    // Driver side, then the same artwork mirrored onto the passenger side.
-    driverSide() +
-    `<g transform="matrix(-1 0 0 1 ${MIRROR_X} 0)">${driverSide()}</g>` +
-    liftgate() +
-    // Titles read front-to-back on the driver side and back-to-front on the
-    // passenger side, like on the aircraft. The ~6° tilt follows the doors.
-    // Each is placed so the door gap runs through the middle of the "w" on
-    // the driver side and the open "u" on the passenger side, instead of
-    // clipping the thin "t".
-    wordmark({ cx: 163, cy: 538, rotate: 95.5, length: 290 }) +
-    wordmark({ cx: MIRROR_X - 163, cy: 511, rotate: -95.5, length: 290 }) +
-    // The belly heart, moved up to the hood and upright when seen from the front.
-    heart({ cx: 510, cy: 215, rotate: 180, size: 120 }),
+  design: ({ showWordmark, sweepWidthScale }) =>
+    `<rect width="1024" height="1024" fill="${COLORS.deepBlue}"/>` +
+    side(false, sweepWidthScale) +
+    side(true, sweepWidthScale) +
+    // The two words read left to right, each within one front door.
+    (showWordmark
+      ? wordmark({ cx: 144, cy: 456, rotate: 96, length: 112 }) +
+        wordmark({ cx: 875.4, cy: 457.8, rotate: -95.6, length: 112 })
+      : ""),
 };
