@@ -33,14 +33,19 @@ function edge(curves: Curve[]): string {
 
 /**
  * Each contour runs from the rocker to the tail. Interpolating the Bézier
- * controls keeps the silver divider proportional as both ends taper.
+ * controls keeps the silver divider and outer trim proportional to the sweep.
  */
-export function sweep(contour: (fraction: number) => Curve[]): string {
+export function sweep(
+  contour: (fraction: number) => Curve[],
+  { trim = 0, goldEnd = 0.39, redStart = 0.5 } = {},
+): string {
   const band = (color: string, top: number, bottom: number) => {
     const back = contour(bottom)
       .reverse()
       .map(([a, b, c, d]): Curve => [d, c, b, a]);
     return `<path fill="${color}" d="M${edge(contour(top))} L${edge(back)} Z"/>`;
   };
-  return band(COLORS.silver, 0, 1) + band(COLORS.sunriseYellow, 0, 0.39) + band(COLORS.warmRed, 0.5, 1);
+  return (
+    band(COLORS.silver, 0, 1) + band(COLORS.sunriseYellow, trim, goldEnd) + band(COLORS.warmRed, redStart, 1 - trim)
+  );
 }

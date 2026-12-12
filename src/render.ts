@@ -5,8 +5,8 @@ import type { WrapModel, WrapStyle } from "./models/types.ts";
 export const ROOT = join(import.meta.dir, "..");
 
 export const STYLES = [
-  { filename: "Southwest_Heart.png", showWordmark: true, sweepWidthScale: 1.2 },
-  { filename: "Southwest_Stripes.png", showWordmark: false, sweepWidthScale: 1 },
+  { filename: "Southwest_Heart.png", showWordmark: true, sweepShape: "flared" },
+  { filename: "Southwest_Stripes.png", showWordmark: false, sweepShape: "tapered" },
 ] as const satisfies readonly WrapStyle[];
 
 /** Paint Shop rejects wraps over 1 MB. */

@@ -58,8 +58,10 @@ describe.each(MODELS)("$name", (model) => {
           if (color === blue) continue;
           const x = (i / 4) % model.width;
           const y = Math.floor(i / 4 / model.width);
-          // The hood, mirrors, bumpers and liftgate sit outside these two strips.
-          if (y < 390 || y > 935 || (x > 240 && x < 780)) misplaced++;
+          // Only the rear quarters extend inward toward the glass.
+          const onDoors = y >= 390 && y < 780 && (x <= 240 || x >= 780);
+          const onQuarter = y >= 780 && y <= 935 && (x <= 268 || x >= 752);
+          if (!onDoors && !onQuarter) misplaced++;
           if (color === pearl && y > 550) misplaced++;
           accents[x < model.width / 2 ? 0 : 1]!.add(color);
         }
@@ -68,6 +70,28 @@ describe.each(MODELS)("$name", (model) => {
           expect(colors.has(rgb(COLORS.warmRed))).toBe(true);
           expect(colors.has(rgb(COLORS.sunriseYellow))).toBe(true);
           expect(colors.has(pearl)).toBe(style.showWordmark);
+        }
+      });
+
+      test("the sweep flares or tapers over both rear wheels", async () => {
+        const pixels = await sharp(png).raw().toBuffer();
+        const blue = parseInt(COLORS.deepBlue.slice(1), 16);
+        // Compare a cross section of each rear door with one near the rear glass.
+        for (const left of [0, model.width / 2]) {
+          const span = (y: number) => {
+            let width = 0;
+            for (let x = left; x < left + model.width / 2; x++) {
+              const offset = (y * model.width + x) * 4;
+              if (pixels[offset + 3] && pixels.readUIntBE(offset, 3) !== blue) width++;
+            }
+            return width;
+          };
+          const door = span(676);
+          const quarter = span(850);
+          expect(door).toBeGreaterThan(0);
+          expect(quarter).toBeGreaterThan(0);
+          if (style.sweepShape === "flared") expect(quarter).toBeGreaterThan(door * 1.5);
+          else expect(quarter).toBeLessThan(door);
         }
       });
     }

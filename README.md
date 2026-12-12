@@ -1,19 +1,21 @@
 # Southwest wraps for Model Y Performance
 
 Two digital wraps for the **2025+ Model Y Performance**, inspired by the Southwest 737 Heart livery.
-A gold and red stripe with a fine silver divider sweeps over each rear wheel and tapers just above the taillight.
+Red and gold bands with a fine silver divider sweep up over each rear wheel.
 The hood, mirrors, liftgate and bumpers stay deep blue.
 
 ## Stripes only
 
-[Download Southwest_Stripes.png](wraps/modely-2025-performance/Southwest_Stripes.png) for the design without lettering.
+[Download Southwest_Stripes.png](wraps/modely-2025-performance/Southwest_Stripes.png) for a slim sweep that tapers
+above the taillight, with no lettering.
 
 ![Stripes only on a Model Y Performance, seen from the side, front and rear](previews/modely-2025-performance-stripes.jpg)
 
 ## With the Southwest wordmark
 
-[Download Southwest_Heart.png](wraps/modely-2025-performance/Southwest_Heart.png) for a 20% wider sweep and a small
-pearl-white Southwest wordmark low on each front door. Neither wrap has a heart on the hood.
+[Download Southwest_Heart.png](wraps/modely-2025-performance/Southwest_Heart.png) for a sweep inspired by the 737's tail.
+It starts beneath the small pearl-white wordmark on each front door and fans out toward the rear glass,
+with a broad red band and a fine silver outline.
 
 ![Southwest lettering on a Model Y Performance, seen from the side, front and rear](previews/modely-2025-performance.jpg)
 

@@ -1,7 +1,7 @@
 export interface WrapStyle {
   filename: string;
   showWordmark: boolean;
-  sweepWidthScale: number;
+  sweepShape: "flared" | "tapered";
 }
 
 export interface WrapModel {
